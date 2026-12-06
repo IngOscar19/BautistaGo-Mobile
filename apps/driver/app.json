@@ -1,28 +1,65 @@
 {
   "expo": {
-    "name": "driver",
-    "slug": "driver",
+    "name": "BautistaGo Repartidor",
+    "slug": "bautistago-driver",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#fcf9f8"
+    },
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.bautistago.driver",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ],
+        "NSLocationWhenInUseUsageDescription": "BautistaGo necesita tu ubicación para guiarte en la ruta de entrega hacia el domicilio del cliente.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "BautistaGo transmite tu ubicación satelital en segundo plano a la cocina y cliente mientras la entrega esté en curso.",
+        "NSLocationAlwaysUsageDescription": "BautistaGo requiere ubicación en segundo plano para actualizar el seguimiento en vivo de los pedidos."
+      }
     },
     "android": {
+      "package": "com.bautistago.driver",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-sqlite"
-    ]
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Permite que BautistaGo comparta la ruta de entrega en tiempo real.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "98abfc2d-97fc-400d-a6d6-a5dfd24c33ad"
+      }
+    }
   }
 }

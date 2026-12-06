@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "type-check": "turbo run type-check"
+    "type-check": "turbo run type-check",
+    "test": "node --test packages/*/*.test.ts"
   },
   "devDependencies": {
     "turbo": "^2.11.10"

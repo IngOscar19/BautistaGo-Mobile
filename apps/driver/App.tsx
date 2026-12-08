@@ -33,6 +33,7 @@ import {
   MOCK_ORDERS,
   fetchOrderById,
   registerSessionExpiredHandler,
+  updateMyAvailability,
 } from './src/services/api';
 import { stopBackgroundLocationTracking } from './src/services/locationTask';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -204,6 +205,11 @@ export default function App() {
 
   const handleTogglePauseShift = async () => {
     const nextPaused = !isShiftPaused;
+    const result = await updateMyAvailability(!nextPaused);
+    if (!result.ok) {
+      showToast(result.error || 'No se pudo actualizar el turno.');
+      return;
+    }
     setIsShiftPaused(nextPaused);
     if (nextPaused) {
       await stopBackgroundLocationTracking();

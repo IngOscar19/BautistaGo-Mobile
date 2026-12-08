@@ -57,7 +57,7 @@ export function useTelemetrySocket(orderId: string | null) {
         if (!isMounted) return;
         setIsConnected(true);
         if (orderId) {
-          socket.emit('order:join', { orderId });
+          socket.emit('order:subscribe', orderId);
           setIsJoinedRoom(true);
         }
         void triggerFlush();
@@ -80,9 +80,6 @@ export function useTelemetrySocket(orderId: string | null) {
     return () => {
       isMounted = false;
       if (socketRef.current) {
-        if (orderId) {
-          socketRef.current.emit('order:leave', { orderId });
-        }
         socketRef.current.disconnect();
         socketRef.current = null;
       }

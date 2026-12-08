@@ -299,3 +299,30 @@ export async function cancelFailedOrder(
     };
   }
 }
+
+export async function updateMyAvailability(isAvailable: boolean): Promise<MutationResult> {
+  try {
+    const res = await apiClient.authorizedFetch('/drivers/me/availability', {
+      method: 'PATCH',
+      body: JSON.stringify({ isAvailable }),
+    });
+    if (res.ok) {
+      return { ok: true };
+    }
+    const errData = await res.json().catch(() => ({}));
+    return {
+      ok: false,
+      error: errData.message || `Error del servidor (${res.status})`,
+    };
+  } catch (err: unknown) {
+    console.warn('[api] updateMyAvailability network error:', err);
+    if (IS_DEMO_MODE) {
+      return { ok: true, offline: true };
+    }
+    return {
+      ok: false,
+      offline: true,
+      error: 'Sin conexión con el servidor. Intenta nuevamente.',
+    };
+  }
+}

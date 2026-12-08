@@ -28,6 +28,7 @@
     "android": {
       "package": "com.bautistago.driver",
       "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png"

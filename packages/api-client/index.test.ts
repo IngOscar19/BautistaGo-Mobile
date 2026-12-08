@@ -36,3 +36,20 @@ test('normalizeCashOrder enforces cash-only payment method even if raw payload s
   assert.equal(normalized.changeRequired, 10);
   assert.equal(normalized.folio, '#BAU-1234');
 });
+
+test('normalizeCashOrder reads backend deliveryLat/deliveryLng and orderNumber fields', () => {
+  const normalized = normalizeCashOrder({
+    id: 'ord-99',
+    orderNumber: 'BG-891879-6370',
+    deliveryAddress: 'Escuadron 201, Carretera San Miguel de Allende - Dr. Mora',
+    deliveryLat: 20.9285,
+    deliveryLng: -100.7112,
+    notes: 'Tocar timbre blanco',
+    totalAmount: 350,
+  });
+
+  assert.equal(normalized.folio, '#BG-891879-6370');
+  assert.equal(normalized.deliveryLatitude, 20.9285);
+  assert.equal(normalized.deliveryLongitude, -100.7112);
+  assert.equal(normalized.deliveryNotes, 'Tocar timbre blanco');
+});

@@ -19,6 +19,7 @@ export interface LegalConsentRecord {
 }
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
+let dbInitPromise: Promise<SQLite.SQLiteDatabase | null> | null = null;
 const memoryCache: Record<string, string> = {};
 let customTokenStorage: TokenStorageAdapter | null = null;
 
@@ -40,19 +41,26 @@ function getTodayDateKey(): string {
 
 async function getDb(): Promise<SQLite.SQLiteDatabase | null> {
   if (dbInstance) return dbInstance;
-  try {
-    dbInstance = await SQLite.openDatabaseAsync('bautistago_driver.db');
-    await dbInstance.execAsync(`
-      CREATE TABLE IF NOT EXISTS driver_settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
-    `);
-    return dbInstance;
-  } catch (error) {
-    console.warn('[authStorage] SQLite not available, using memory fallback:', error);
-    return null;
+  if (!dbInitPromise) {
+    dbInitPromise = (async () => {
+      try {
+        const db = await SQLite.openDatabaseAsync('bautistago_driver.db');
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS driver_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+          );
+        `);
+        dbInstance = db;
+        return db;
+      } catch (error) {
+        console.warn('[authStorage] SQLite not available, using memory fallback:', error);
+        dbInitPromise = null;
+        return null;
+      }
+    })();
   }
+  return dbInitPromise;
 }
 
 export async function setItem(key: string, value: string): Promise<void> {

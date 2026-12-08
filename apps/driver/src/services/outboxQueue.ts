@@ -2,33 +2,41 @@ import * as SQLite from 'expo-sqlite';
 import { OutboxTelemetryPoint } from '../types';
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
+let dbInitPromise: Promise<SQLite.SQLiteDatabase | null> | null = null;
 let isFlushing = false;
 let retryDelayMs = 1000;
 const MAX_RETRY_DELAY_MS = 30000;
 
 export async function getOutboxDb(): Promise<SQLite.SQLiteDatabase | null> {
   if (dbInstance) return dbInstance;
-  try {
-    dbInstance = await SQLite.openDatabaseAsync('bautistago_driver.db');
-    await dbInstance.execAsync(`
-      CREATE TABLE IF NOT EXISTS outbox_telemetry (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        orderId TEXT NOT NULL,
-        lat REAL NOT NULL,
-        lng REAL NOT NULL,
-        accuracy REAL DEFAULT 0,
-        speed REAL DEFAULT 0,
-        heading REAL DEFAULT 0,
-        timestamp INTEGER NOT NULL,
-        sent INTEGER DEFAULT 0
-      );
-      CREATE INDEX IF NOT EXISTS idx_outbox_sent ON outbox_telemetry(sent, timestamp);
-    `);
-    return dbInstance;
-  } catch (error) {
-    console.warn('[outboxQueue] SQLite init error:', error);
-    return null;
+  if (!dbInitPromise) {
+    dbInitPromise = (async () => {
+      try {
+        const db = await SQLite.openDatabaseAsync('bautistago_driver.db');
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS outbox_telemetry (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            orderId TEXT NOT NULL,
+            lat REAL NOT NULL,
+            lng REAL NOT NULL,
+            accuracy REAL DEFAULT 0,
+            speed REAL DEFAULT 0,
+            heading REAL DEFAULT 0,
+            timestamp INTEGER NOT NULL,
+            sent INTEGER DEFAULT 0
+          );
+          CREATE INDEX IF NOT EXISTS idx_outbox_sent ON outbox_telemetry(sent, timestamp);
+        `);
+        dbInstance = db;
+        return db;
+      } catch (error) {
+        console.warn('[outboxQueue] SQLite init error:', error);
+        dbInitPromise = null;
+        return null;
+      }
+    })();
   }
+  return dbInitPromise;
 }
 
 // In-memory fallback if SQLite encounters platform limitations

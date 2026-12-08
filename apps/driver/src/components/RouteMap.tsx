@@ -7,7 +7,7 @@ import {
   Linking,
   Platform,
 } from 'react-native';
-import MapView, { Marker, Polyline, Region } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { colors, shadows } from '../config/theme';
 import { MopedIcon, LocationIcon, SatelliteIcon, AlertIcon } from './Icons';
 
@@ -161,9 +161,12 @@ export function RouteMap({
     >
       <MapView
         ref={mapRef}
+        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+        mapType="standard"
         style={styles.map}
         initialRegion={initialRegion}
         onMapReady={handleMapReady}
+        userInterfaceStyle="light"
         showsUserLocation
         showsMyLocationButton={false}
         showsCompass
@@ -290,7 +293,6 @@ const styles = StyleSheet.create({
     height: 350,
     width: '100%',
     backgroundColor: colors.surfaceContainer,
-    overflow: 'hidden',
     position: 'relative',
   },
   map: {

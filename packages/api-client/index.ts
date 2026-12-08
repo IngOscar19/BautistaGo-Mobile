@@ -239,20 +239,25 @@ export function normalizeCashOrder(raw: Record<string, any>): DriverOrder {
       ? Number(raw.changeRequired)
       : Math.max(0, Math.round((cashPaymentWith - total) * 100) / 100);
 
+  const rawLat = raw.deliveryLatitude ?? raw.deliveryLat;
+  const rawLng = raw.deliveryLongitude ?? raw.deliveryLng;
+  const parsedLat = rawLat !== undefined && rawLat !== null && rawLat !== "" ? Number(rawLat) : NaN;
+  const parsedLng = rawLng !== undefined && rawLng !== null && rawLng !== "" ? Number(rawLng) : NaN;
+
   return {
     id: String(raw.id),
-    folio: raw.folio || `#BAU-${String(raw.id).slice(-4).toUpperCase()}`,
+    folio:
+      raw.folio ||
+      (raw.orderNumber ? `#${String(raw.orderNumber).replace(/^#/, "")}` : `#BAU-${String(raw.id).slice(-4).toUpperCase()}`),
     status: (raw.status as OrderStatus) || "READY_FOR_PICKUP",
     customerName: raw.customerName || raw.user?.name || "Cliente BautistaGo",
     customerPhone: raw.customerPhone || raw.user?.phone || "4150000000",
     deliveryAddress: raw.deliveryAddress || "Domicilio San Miguel de Allende",
     deliveryNeighborhood: raw.deliveryNeighborhood,
     deliveryInterior: raw.deliveryInterior,
-    deliveryLatitude:
-      raw.deliveryLatitude !== undefined ? Number(raw.deliveryLatitude) : 20.9168,
-    deliveryLongitude:
-      raw.deliveryLongitude !== undefined ? Number(raw.deliveryLongitude) : -100.742,
-    deliveryNotes: raw.deliveryNotes,
+    deliveryLatitude: Number.isFinite(parsedLat) ? parsedLat : 20.9168,
+    deliveryLongitude: Number.isFinite(parsedLng) ? parsedLng : -100.742,
+    deliveryNotes: raw.deliveryNotes ?? raw.notes,
     total,
     paymentMethod: "CASH",
     cashPaymentWith,

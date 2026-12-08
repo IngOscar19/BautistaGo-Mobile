@@ -180,3 +180,86 @@ export async function fetchStreetRoute(
     source: 'interpolated',
   };
 }
+
+export interface GeocodeResult {
+  latitude: number;
+  longitude: number;
+  displayName?: string;
+  source: 'nominatim' | 'fallback';
+}
+
+const DEFAULT_FALLBACK_COORDS: LatLng = {
+  latitude: 20.9145,
+  longitude: -100.7452,
+};
+
+/**
+ * Geocodes a street address biased toward San Miguel de Allende, Guanajuato, MX
+ * using OpenStreetMap Nominatim. Tries progressive simplified queries if the
+ * full address string has no exact hit.
+ */
+export async function geocodeAddress(
+  address: string,
+  options: { timeoutMs?: number; fallback?: LatLng } = {}
+): Promise<GeocodeResult> {
+  const timeoutMs = options.timeoutMs ?? 6000;
+  const fallback = options.fallback ?? DEFAULT_FALLBACK_COORDS;
+  const cleaned = address.trim();
+
+  if (!cleaned) {
+    return { ...fallback, source: 'fallback' };
+  }
+
+  const hasCity = /san miguel de allende/i.test(cleaned);
+  const fullQuery = hasCity
+    ? cleaned
+    : `${cleaned}, San Miguel de Allende, Guanajuato, Mexico`;
+
+  // Progressive candidate queries: full address first, then first segment + city
+  const firstSegment = cleaned.split(',')[0]?.trim() || cleaned;
+  const candidates = [fullQuery];
+  if (firstSegment && firstSegment !== cleaned) {
+    candidates.push(`${firstSegment}, San Miguel de Allende, Guanajuato, Mexico`);
+  }
+
+  // Viewbox around San Miguel de Allende municipality (lon_min, lat_max, lon_max, lat_min)
+  const viewbox = '-100.88,21.02,-100.60,20.80';
+
+  for (const query of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const url =
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=mx` +
+        `&viewbox=${encodeURIComponent(viewbox)}&bounded=0` +
+        `&q=${encodeURIComponent(query)}`;
+
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const hit = Array.isArray(data) ? data[0] : null;
+        const lat = hit ? Number(hit.lat) : NaN;
+        const lng = hit ? Number(hit.lon) : NaN;
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          return {
+            latitude: lat,
+            longitude: lng,
+            displayName: typeof hit.display_name === 'string' ? hit.display_name : undefined,
+            source: 'nominatim',
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('[geo] Nominatim geocode attempt failed:', err);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ...fallback, source: 'fallback' };
+}

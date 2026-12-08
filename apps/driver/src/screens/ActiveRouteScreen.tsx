@@ -22,6 +22,7 @@ import {
   startBackgroundLocationTracking,
   setLiveLocationListener,
 } from '../services/locationTask';
+import { geocodeAddress } from '@bautistago/geo';
 import {
   LatLng,
   calculateBearing,
@@ -40,6 +41,15 @@ interface ActiveRouteScreenProps {
 
 const SIMULATION_TICK_MS = 650;
 
+function isPlaceholderCentroCoords(lat?: number, lng?: number): boolean {
+  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return true;
+  }
+  const nearDriverFallback = Math.abs(lat - 20.9168) < 0.0002 && Math.abs(lng - -100.742) < 0.0002;
+  const nearCustomerFallback = Math.abs(lat - 20.9145) < 0.0002 && Math.abs(lng - -100.7452) < 0.0002;
+  return nearDriverFallback || nearCustomerFallback;
+}
+
 export function ActiveRouteScreen({
   order,
   driverName,
@@ -57,13 +67,38 @@ export function ActiveRouteScreen({
     []
   );
 
-  const destinationCoords = useMemo<LatLng>(
+  const rawDestinationCoords = useMemo<LatLng>(
     () => ({
       latitude: order.deliveryLatitude || 20.9168,
       longitude: order.deliveryLongitude || -100.742,
     }),
     [order.deliveryLatitude, order.deliveryLongitude]
   );
+
+  const [destinationCoords, setDestinationCoords] = useState<LatLng>(rawDestinationCoords);
+
+  // Sync destination coords with order, and auto-geocode if backend returned placeholder Centro coords
+  useEffect(() => {
+    let active = true;
+    setDestinationCoords(rawDestinationCoords);
+
+    const shouldAutoGeocode =
+      Boolean(order.deliveryAddress) &&
+      !/los laureles/i.test(order.deliveryAddress) &&
+      isPlaceholderCentroCoords(order.deliveryLatitude, order.deliveryLongitude);
+
+    if (shouldAutoGeocode) {
+      void geocodeAddress(order.deliveryAddress, { fallback: rawDestinationCoords }).then((res) => {
+        if (active && res.source === 'nominatim') {
+          setDestinationCoords({ latitude: res.latitude, longitude: res.longitude });
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [order.id, order.deliveryAddress, order.deliveryLatitude, order.deliveryLongitude, rawDestinationCoords]);
 
   const [speed, setSpeed] = useState(0);
   const [isMapInteracting, setIsMapInteracting] = useState(false);
